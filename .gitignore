@@ -30,3 +30,7 @@ Thumbs.db
 !keystore/tecnicalfresh.jks
 !keystore.properties
 !apk/*.apk
+
+# Carpetas generadas que no deben subirse
+Claude outputs/
+htmlReport/
