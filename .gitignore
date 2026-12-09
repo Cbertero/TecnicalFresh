@@ -34,3 +34,4 @@ Thumbs.db
 # Carpetas generadas que no deben subirse
 Claude outputs/
 htmlReport/
+Test Results - *.html
