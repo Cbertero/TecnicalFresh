@@ -1,6 +1,6 @@
 # Technical Fresh · Trazabilidad y Verificación de Visitas en Terreno
 
-Proyecto semestral de **DSY1105 Desarrollo de Aplicaciones Móviles** (Duoc UC · Evaluación Parcial 3).
+Proyecto semestral de **DSY1105 Desarrollo de Aplicaciones Móviles** (Duoc UC · **Evaluación Final Transversal — EFT**).
 
 Aplicación móvil Android nativa que resuelve el problema de trazabilidad en la mantención y revisión de equipos de refrigeración (vitrinas freezer y conservadoras) en puntos de venta. Reemplaza el uso informal de WhatsApp, Excel y papel, evitando las *"visitas fantasma"* mediante verificación física con sensores nativos (GPS, cámara y escáner QR), y centraliza la supervisión en un microservicio propio en la nube.
 
@@ -54,8 +54,8 @@ Aplicación móvil Android nativa que resuelve el problema de trazabilidad en la
 - **App:** Kotlin, Jetpack Compose + Material 3, MVVM con StateFlow, Retrofit 2 + Gson + Coroutines, DataStore, Room (caché local y cola de envío), WorkManager, Play Services Location, ML Kit Barcode, Coil.
 - **Microservicio:** Spring Boot, Spring Data JPA, MySQL, BCrypt (`spring-security-crypto`), desplegado en **Railway**.
 - **API externa:** [Open-Meteo](https://open-meteo.com) (clima, sin clave de acceso).
-- **Pruebas:** Kotest + MockK + kotlinx-coroutines-test, cobertura con JaCoCo.
-- **Planificación y versiones:** Git y GitHub con GitFlow (`main`, `develop`, ramas `feature/T-xx`) y Trello.
+- **Pruebas:** Kotest + MockK + kotlinx-coroutines-test + Robolectric + Compose UI Test, cobertura medida con JaCoCo.
+- **Planificación y versiones:** Git y GitHub con GitFlow (`main`, `develop`, ramas `feature/T-xx`) y tablero Kanban en **GitHub Projects** (`TecnicalTech`).
 
 ---
 
@@ -177,17 +177,18 @@ La huella SHA-256 del certificado (`44:F4:B1:34:...:9F:CB`) es la misma en la ll
 
 ---
 
-## 🧪 Pruebas Unitarias
+## 🧪 Pruebas Unitarias y de UI
 
-Escritas con **Kotest** (estilo `FunSpec`) y **MockK**; se ejecutan en la JVM, sin emulador.
+Escritas con **Kotest** (`FunSpec`), **MockK**, **Robolectric** y **Compose UI Test**; se ejecutan directamente en la JVM, sin necesidad de emulador.
 
 | Capa | Qué se prueba | Técnica |
 | :--- | :--- | :--- |
-| Validadores, modelos, utilidades y navegación | Reglas de negocio y funciones puras | Entrada → salida esperada |
+| Validadores, modelos, utilidades y navegación | Reglas de negocio, rutas y funciones puras | Entrada → salida esperada |
 | Repositorios del microservicio (usuarios, activos, visitas, técnicos) | Respuestas correctas, errores HTTP (401, 409, 500) y falta de conexión | `mockkObject(RetrofitInstance)` |
-| Cola de visitas sin conexión | Guardado en Room sin internet, envío a MySQL y borrado, reintento si se corta la conexión | Mock de `VisitaPendienteDao` |
+| Cola de visitas sin conexión y WorkManager | Guardado en Room sin internet, envío a MySQL, borrado y reintentos | Mock de `VisitaPendienteDao` + `work-testing` |
 | Repositorio de la API externa (clima) | Conversión de la respuesta, datos incompletos y fallos | Mock de `OpenMeteoApi` |
 | ViewModels | Validaciones, mensajes, guardado, errores de red y navegación | Mocks + `Dispatchers.Main` de prueba |
+| Pantallas Compose, Room, DataStore, GPS, QR y cámara | Renderizado de pantallas, interacciones, migraciones Room y servicios Android | **Robolectric** + **Compose UI Test** (`createComposeRule`) |
 
 ```bash
 ./gradlew testDebugUnitTest      # ejecutar las pruebas
@@ -195,13 +196,24 @@ Escritas con **Kotest** (estilo `FunSpec`) y **MockK**; se ejecutan en la JVM, s
 ```
 El reporte queda en `app/build/reports/jacoco/jacocoTestReport/html/index.html`.
 
-**Resultados actuales:** 213 pruebas, 0 fallos y **99,2% de cobertura de líneas** (86,7% de ramas).
-
-> La cobertura se mide sobre la lógica de la app (ViewModels, repositorios, validaciones, modelos y utilidades). Se excluyen las pantallas Compose y los envoltorios del framework Android (GPS, cámara, DataStore, DAO de Room), que requieren pruebas instrumentadas en un emulador.
+**Resultados actuales:** 42 archivos de prueba (más de 440 casos con Kotest y Robolectric), 0 fallos y **~98 % de cobertura total** (incluyendo pantallas Compose, navegación, Room, WorkManager, DataStore, GPS, escáner QR y `FotoUtils`; solo se excluye código autogenerado por Android/Compose).
 
 ---
 
-## 📋 Planificación (Trello)
+## 📋 Planificación y Evidencia de Trabajo Colaborativo
 
-- **Tablero:** _agregar aquí el enlace al tablero de Trello_
-- Las tareas del tablero (`T-xx`) corresponden a las ramas `feature/T-xx-...` del repositorio.
+### Tablero Kanban (GitHub Projects)
+- **Tablero:** [TecnicalTech (GitHub Projects)](https://github.com/users/Cbertero/projects/2)
+- **Organización:** Columnas *Backlog*, *Ready*, *In progress*, *In review* y *Done*, con 25 issues completados (`T-01` a `T-23`) vinculados a sus ramas `feature/T-xx` y Pull Requests.
+
+<img src="docs/img/tablero-github-projects.png" alt="Tablero Kanban TecnicalTech en GitHub Projects" width="700">
+
+### Evidencia de commits por integrante (rama `main`, sin merges)
+
+| Integrante | Repositorio App (`Cbertero/TecnicalFresh`) | Repositorio Microservicio (`Fduran32/microservicoTecnicalFresh`) | Aportes principales |
+| :--- | :---: | :---: | :--- |
+| **Felipe Durán** (`felip.duranm@duocuc.cl`) | 39 commits | 6 commits | Pantallas y dashboards en Jetpack Compose, navegación, estructura base del microservicio Spring Boot, módulos de técnicos, usuarios, puntos de venta y activos (backend y app), modo offline de asignaciones y filtro por local asignado |
+| **Claudio Bertero** (`cbertero`) | 28 commits | 4 commits | Arquitectura MVVM, repositorios, módulo de visitas (foto Base64 y cola offline con WorkManager), seguridad con BCrypt, API externa Open-Meteo, suite de pruebas unitarias y UI (Kotest + MockK + Robolectric), despliegue en Railway y APK firmado |
+
+- **Historial de contribuciones (App):** [Contributors · TecnicalFresh](https://github.com/Cbertero/TecnicalFresh/graphs/contributors)
+- **Historial de contribuciones (Microservicio):** [Contributors · microservicoTecnicalFresh](https://github.com/Fduran32/microservicoTecnicalFresh/graphs/contributors)
